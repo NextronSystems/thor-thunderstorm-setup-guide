@@ -11,6 +11,7 @@ THOR Thunderstorm Setup Guide
    :numbered:
    :caption: Contents:
 
+   usage/what-is-thunderstorm
    usage/requirements
    usage/install-thunderstorm-service
    usage/deploy-thunderstorm-container
