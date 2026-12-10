@@ -4,33 +4,36 @@ Requirements
 Supported Operating Systems
 ---------------------------
 
-The following operating system versions are the minimum requirements for
-THOR Thunderstorm:
+THOR Thunderstorm operates on Linux systems with systemd. The
+architecture of the system must be x86_64 or aarch64 (ARM64).
+
+These operating system versions are the minimum versions for THOR
+Thunderstorm:
 
 * RHEL 7
 * CentOS 7
-* SuSE SLES 15
-* Ubuntu 18
+* SuSE SLES 12.2
+* Ubuntu 16
 * Debian 9
 
 License Requirements
 --------------------
 
-A valid service license is needed to use THOR Thunderstorm. Please see
-:ref:`usage/install-thunderstorm-service:get a service license` for more
-information.
+THOR Thunderstorm operates only with a service license. For more
+information, refer to
+:ref:`usage/install-thunderstorm-service:get a service license`.
 
 Hardware Requirements
 ---------------------
 
-The hardware requirements highly depend on the number of samples per
-minute that the service has to process.
+The hardware requirements change with the number of samples that the
+service must process in each minute.
 
-In cases in which only a few samples per minute have to be processed,
-even a dual core barebone system could be enough. However, in cases in
-which thousands of samples per minute should be processed, we recommend
-having a **high amount of CPU cores**, a decent amount of RAM and an SSD
-as disk for a faster processing of queued samples.
+If the service gets only a small number of samples in each minute, a
+system with two CPU cores can be sufficient. For thousands of
+samples in each minute, use a system with many CPU cores, sufficient
+RAM, and an SSD. The SSD makes the queue for asynchronous
+samples faster.
 
 .. list-table::
    :header-rows: 1
@@ -51,19 +54,20 @@ as disk for a faster processing of queued samples.
 Network Connections
 -------------------
 
-For a detailed and up to date list of our update and licensing
-servers, please visit https://www.nextron-systems.com/hosts/.
+For a list of our update servers and license servers, refer to
+https://www.nextron-systems.com/hosts/.
 
 Web UI and Sample Submission
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The THOR Thunderstorm service is listening on port 8080/tcp.
-This can be changed in the configuration to any other port.
-Additionally, you can use HTTPs for the service. Please see
-the chapter :ref:`usage/next-steps:configuration`.
+The THOR Thunderstorm service listens on port 8080/tcp. You can change
+the port. You can also use HTTPS. For more information, refer to
+:ref:`usage/next-steps:configuration`.
 
-Update Server
-^^^^^^^^^^^^^
+Installation and Update
+^^^^^^^^^^^^^^^^^^^^^^^
+
+The installer and the update functions connect to these servers:
 
 .. list-table::
    :header-rows: 1
@@ -75,17 +79,8 @@ Update Server
      - 443/tcp
    * - update2.nextron-systems.com
      - 443/tcp
-
-Installer
-^^^^^^^^^
-
-.. list-table::
-   :header-rows: 1
-   :widths: 50, 50
-
-   * - Remote Server
-     - Port
-   * - portal.nextron-systems.com
+   * - raw.githubusercontent.com (installer only)
      - 443/tcp
-   * - cloud.nextron-systems.com
-     - 443/tcp
+
+The container deployment also connects to ``cloud.nextron-systems.com``
+(443/tcp).

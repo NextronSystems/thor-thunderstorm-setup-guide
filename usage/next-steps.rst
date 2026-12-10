@@ -1,123 +1,176 @@
 Next Steps
 ==========
 
-After the installation you can test the service using one of the
-Thunderstorm collectors or the Python API client.
+After the installation, you can do a test of the service with one of
+the Thunderstorm collectors or with the Python API client.
 
 Configuration
 -------------
 
-The installation script for Linux system installs a service that passes
-the parameter ``-t /etc/thunderstorm/thunderstorm.yml`` to initialize
-the default config stored at that location.
+The configuration file of the service is
+``/etc/thunderstorm/thunderstorm.conf``. This file contains two
+variables:
 
-The default configuration file on Linux looks like this:
+* ``THUNDERSTORM_ARGS`` contains the Thunderstorm flags.
+* ``THOR_ARGS`` contains the THOR flags. Thunderstorm gives these flags
+  to THOR.
 
-.. code-block:: yaml
+The default configuration file is:
 
-   # License path
-   license-path: /etc/thunderstorm
-   # Write all outputs to the following directory
-   logfile: /var/log/thunderstorm/thunderstorm.log
-   appendlog: True
-   # Listen on all possible network interfaces
-   server-host: 0.0.0.0
-   server-port: 8080
-   # Pure YARA scanning
-   pure-yara: False
-   # SSL/TLS
-   # SSL/TLS Server Certificate
-   #server-cert: /path/to/file
-   # SSL/TLS Server Certificate Private Key
-   #server-key: /path/to/file
-   # File Submissions
-   # Directory to which the samples get stored in asynchronous mode
-   server-upload-dir: /tmp/thunderstorm
-   # Permanently store the submitted samples (valied values: none/all/malicious)
-   server-store-samples: none
-   # Tuning
-   # Server Result Cache
-   # This is the number of cached results from asynchronous submission
-   # available for remote queries (default: 10000)
-   #server-result-cache-size: 10000
+.. code-block:: bash
 
-You can use all of THOR's flags in that configuration. Be advised that
-you always have to use their long form.
+   # Configuration of the THOR Thunderstorm service
+   # After a change, restart the service: systemctl restart thor-thunderstorm
 
-This page lists all of THOR command line flags:
+   # Thunderstorm flags. For all flags, enter: /opt/nextron/thunderstorm/tools/thunderstorm --help
+   # --host 0.0.0.0 lets collectors on other hosts connect.
+   # To use TLS, add: --cert /path/to/cert.pem --key /path/to/key.pem
+   THUNDERSTORM_ARGS="--host 0.0.0.0 --port 8080 --upload-dir /var/lib/thunderstorm/uploads --queue-storage /var/lib/thunderstorm/queue"
 
-https://github.com/NextronSystems/nextron-helper-scripts/tree/master/thor-help
+   # THOR flags. For all flags, enter: /opt/nextron/thunderstorm/thor-linux-64 --help
+   # For example, to send the scan results to a SIEM, add: --remote-log siem.local:514
+   THOR_ARGS="--text /var/log/thunderstorm/thunderstorm.log --json /var/log/thunderstorm/thunderstorm.jsonl --log-append --no-html --no-csv"
 
-The following chapters list some of the most useful command line flags
-when using THOR Thunderstorm.
+After you change the configuration file, restart the service. Refer to
+:ref:`usage/maintenance:restart the service`.
+
+.. warning::
+   If you remove ``--host 0.0.0.0``, Thunderstorm listens only on
+   127.0.0.1. Then collectors on other hosts cannot connect.
+
+Thunderstorm Flags
+^^^^^^^^^^^^^^^^^^
+
+The table that follows shows the Thunderstorm flags:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35, 65
+
+   * - Flag
+     - Function
+   * - ``--host``
+     - IP address on which Thunderstorm listens (default ``127.0.0.1``)
+   * - ``--port``
+     - TCP port on which Thunderstorm listens (default ``8080``)
+   * - ``--cert``
+     - TLS certificate. If you do not set a certificate, Thunderstorm
+       does not use TLS.
+   * - ``--key``
+     - Private key for the TLS certificate. This flag is necessary
+       with ``--cert``.
+   * - ``--upload-dir``
+     - Directory for the samples that Thunderstorm keeps (refer to
+       ``--store-samples-score``)
+   * - ``--queue-storage``
+     - Directory for the samples in the queue
+   * - ``--store-samples-score``
+     - Thunderstorm keeps samples with this score or a higher score in
+       the upload directory (default ``200``: Thunderstorm does not
+       keep samples, because the highest score is 100)
+   * - ``--vfs-dir``
+     - Directory in which Thunderstorm keeps the samples in the
+       directory structure of the source hosts
+   * - ``--result-cache-size``
+     - Number of asynchronous results that Thunderstorm keeps for
+       queries (default ``250000``, ``0`` disables the cache)
+   * - ``--queue-warn-size``
+     - Thunderstorm shows a warning when the queue contains more
+       samples than this number (default ``50000``)
+   * - ``--signature-update-interval``
+     - Interval in hours for the automatic signature update
+       (default ``24``, ``0`` disables the update)
+   * - ``--debug``
+     - Show debug messages in the service log
+
+THOR Flags
+^^^^^^^^^^
+
+You can use most THOR flags in ``THOR_ARGS``. For a list of all THOR
+flags, refer to the
+`THOR manual <https://thor-manual.nextron-systems.com/en/latest/>`_ or
+enter:
+
+.. code-block:: console
+
+   user@unix:~$ /opt/nextron/thunderstorm/thor-linux-64 --help
+
+The sections that follow show some useful THOR flags for THOR
+Thunderstorm.
 
 Forward Logs to SIEM or Analysis Cockpit
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-.. code-block:: yaml
+To send the scan results to a SIEM, add the flag ``--remote-log`` to
+``THOR_ARGS``:
 
-   syslog: mysiem.local
+.. code-block:: bash
 
-Config entry to forward logs to a SIEM
+   THOR_ARGS="--remote-log mysiem.local [...]"
 
-We recommend reading chapter
-`Syslog or TCP/UDP Output <https://thor-manual.nextron-systems.com/en/latest/usage/output-options.html#syslog-or-tcp-udp-output>`
-in the THOR User Manual for details on the SYSLOG forwarding flags.
-You can find it in the folder ``/opt/nextron/thunderstorm/docs``
-after a successful Thunderstorm installation on Linux or in the
-"Downloads" section in the customer portal.
+For more information about the remote log flags, refer to the
+`THOR manual <https://thor-manual.nextron-systems.com/en/latest/>`_.
 
 Keep Samples on the Thunderstorm Server
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Keep samples with findings
+To keep the samples with a score of 60 (warning) or higher, add this
+flag to ``THUNDERSTORM_ARGS``:
 
-.. code-block:: yaml
+.. code-block:: bash
 
-   server-store-samples: malicious
+   THUNDERSTORM_ARGS="--store-samples-score 60 [...]"
 
-Keep all samples
+To keep all samples, use ``--store-samples-score 0``.
 
-.. code-block:: yaml
-
-   server-store-samples: all
+Thunderstorm keeps the samples in the upload directory
+(``/var/lib/thunderstorm/uploads``).
 
 Custom Signatures
 -----------------
 
-Since most of the functionalities of THOR are included
-in Thunderstorm, you can also include your own custom
-signatures. The process is identical to that of a normal THOR
-installation. Please see `the Custom Signatures chapter
-<https://thor-manual.nextron-systems.com/en/latest/usage/custom-signatures.html>`_
-in the THOR Manual.
+THOR Thunderstorm can use your custom signatures. Put the custom
+signatures in ``/opt/nextron/thunderstorm/custom-signatures``. The
+procedure is the same as for a usual THOR installation. Refer to the
+Custom Signatures chapter in the
+`THOR manual <https://thor-manual.nextron-systems.com/en/latest/>`_.
 
-.. note::
-   Don't forget to :ref:`usage/maintenance:restart the service`
-   after placing your custom signatures in the dedicated directory.
+To load the custom signatures, reload the service:
+
+.. code-block:: console
+
+   user@unix:~$ sudo systemctl reload thor-thunderstorm
+
+Thunderstorm then restarts THOR. The service and the queue stay
+available.
 
 Log Output
 ----------
 
-The scan results and startup messages can be found in:
+The scan results are in these files:
+
+* ``/var/log/thunderstorm/thunderstorm.log`` (text)
+* ``/var/log/thunderstorm/thunderstorm.jsonl`` (JSON)
+
+To monitor the new scan results, enter:
 
 .. code-block:: console
-   
-   user@unix:~$ sudo less /var/log/thunderstorm/thunderstorm.log
 
-You could open another command line window and monitor new messages
-with:
-
-.. code-block:: console
-   
    user@unix:~$ sudo tail -f /var/log/thunderstorm/thunderstorm.log
+
+The messages of the Thunderstorm service are in the systemd journal:
+
+.. code-block:: console
+
+   user@unix:~$ sudo journalctl -u thor-thunderstorm -f
 
 Thunderstorm API Documentation
 ------------------------------
 
-An API documentation is integrated into the web service.
+The web service contains the API documentation.
 
-Simply visit the service URL, e.g.: :samp:`http://my-server:8080/`
+To see the API documentation, open the service URL, for example
+:samp:`http://my-server:8080/`.
 
 .. figure:: ../images/thor_thunderstorm_api.png
    :alt: Thunderstorm API Documentation
@@ -127,90 +180,113 @@ Simply visit the service URL, e.g.: :samp:`http://my-server:8080/`
 Test Submission
 ---------------
 
-To test the Thunderstorm service, you can create a tiny webshell sample
-and submit it to the service using the following commands.
+To do a test of the Thunderstorm service, make a small webshell sample.
+Then send it to the service:
 
 .. code:: bash
-   
-   #!/bin/bash
-   echo "<%eval request(" > test.txt                               
-   curl -X POST "http://my-server:8080/api/check?pretty=true" -F "file=@test.txt"
 
-This should produce the following output in the current command line.
+   #!/bin/bash
+   echo "<%eval request(" > test.txt
+   curl -X POST "http://my-server:8080/api/check" -F "file=@test.txt"
+
+The service sends the scan result. The output that follows is shortened
+and formatted:
 
 .. code-block:: json
-   
+
    [
-      {
+     {
+       "type": "THOR assessment",
+       "meta": {
+         "time": "2026-12-09T11:30:43.003047618Z",
          "level": "Alert",
          "module": "Filescan",
-         "message": "Malware file found",
-         "score": 350,
-         "context": {
-            "ext": ".txt",
-            "file": "test.txt",
-            "firstBytes": "3c256576616c2072657175657374280a / \\u003c%eval request(\\n",
-            "md5": "2481bc6bb2d063522ef8b5d579fd97d7",
-            "sha1": "4d40de75d7c8591d2ea59d3a000fb6cf58d97896",
-            "sha256": "3b435df5076f6b1df7f2bc97cd86fbf7b479352e8c33960dfc4f1cbbe9b14fa7",
-            "size": 16,
-            "type": "JSP"
+         "scan_id": "S-QDBDxi4QUuo-2",
+         "hostname": "192.168.0.110"
+       },
+       "message": "Malicious file found",
+       "score": 92,
+       "subject": {
+         "type": "file",
+         "path": "test.txt",
+         "extension": ".txt",
+         "magic_header": "JSP",
+         "hashes": {
+           "md5": "2481bc6bb2d063522ef8b5d579fd97d7",
+           "sha1": "4d40de75d7c8591d2ea59d3a000fb6cf58d97896",
+           "sha256": "3b435df5076f6b1df7f2bc97cd86fbf7b479352e8c33960dfc4f1cbbe9b14fa7"
+         },
+         "size": 16
+       },
+       "reasons": [
+         {
+           "type": "reason",
+           "summary": "YARA rule cknife_webshells_generic / Detects Cknife Webshell",
+           "signature": {
+             "score": 80,
+             "rule_name": "cknife_webshells_generic"
+           }
          }
-      }
+       ],
+       "reason_count": 9,
+       "log_version": "v3.0.0"
+     }
    ]
 
-Output of test sample submission
-
-Be aware that this has been a "synchronous" submission to the API
-endpoint "check". The collection of high amounts of samples in collector
-scripts and tools uses the endpoint "checkAsync", which doesn't return a
-result to the submitting source.
+This test uses a synchronous submission to the API endpoint ``check``.
+To send many samples, collectors usually use the endpoint
+``checkAsync``. This endpoint does not send the scan result to the
+source.
 
 Test Submission Using the API Documentation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The web GUI running on Port 8080 contains an interactive API
-documentation, which you can use to submit a first test sample.
+The web GUI on port 8080 contains an interactive API documentation.
+You can use it to send a first test sample.
 
 .. figure:: ../images/thor_thunderstorm_api_documentation.png
    :alt: Link to API Documentation on Start Page
 
    Link to API Documentation on Start Page
 
-Select the API function ``/api/check``, then click "Try it out" and then
-select and submit a sample using the enabled form.
+#. Select the API function ``/api/check``.
+#. Click "Try it out".
+#. Select a sample and send it with the form.
 
 .. figure:: ../images/thor_thunderstorm_api_check.png
-   :alt: Test Sample Submission via API Documentation
+   :alt: Test Sample Submission through API Documentation
 
-   Test Sample Submission via API Documentation
+   Test Sample Submission through API Documentation
 
-The result appears in a separate text field. Use the "pretty" flag to
-get a prettified JSON response.
+The result is shown in a different text field.
 
 Thunderstorm Collectors
 -----------------------
 
-You can find a Thunderstorm collector for numerous different operating
-systems and architecture in our Github repository. We recommend using the collectors written in Go.
+Our GitHub repository contains Thunderstorm collectors for many
+operating systems and architectures. We recommend the collectors
+written in Go.
 
 https://github.com/NextronSystems/thunderstorm-collector
 
-You find pre-compiled collector binaries in the `release <https://github.com/NextronSystems/thunderstorm-collector/releases>`_
-section of the repository.
+The `release <https://github.com/NextronSystems/thunderstorm-collector/releases>`_
+section of the repository contains compiled collector binaries.
 
-See the `README <https://github.com/NextronSystems/thunderstorm-collector/blob/master/go/README.md>`_
-on Github for more information.
+For more information, refer to the
+`README <https://github.com/NextronSystems/thunderstorm-collector/blob/master/go/README.md>`_
+on GitHub.
 
-Run the Collectors
-^^^^^^^^^^^^^^^^^^
+Start the Collectors
+^^^^^^^^^^^^^^^^^^^^
 
-We highly recommend using the `config.yml <https://github.com/NextronSystems/thunderstorm-collector/blob/master/go/config.yml>`_
-as a configuration during the collection. It limits the samples the collector selects
-for a submission to relevant file types and sizes. Otherwise the collector would transmit
-every possible file, which is usually not recommended.
+We recommend the configuration file
+`config.yml <https://github.com/NextronSystems/thunderstorm-collector/blob/master/go/config.yml>`_
+for the collection. This file limits the samples to applicable file
+types and file sizes. Without this file, the collector sends all files.
+Usually, this is not recommended.
 
-You would then start a collector run using the following command line:
+To start a collector with this configuration file, use one of these
+commands:
 
 Windows (64 bit):
 
@@ -224,84 +300,80 @@ Linux (64 bit):
 
    user@unix:~$ ./amd64-linux-thunderstorm-collector -t config.yml
 
-(Replace the collector binary name with the one you plan to use)
+Replace the name of the collector binary with the name of your
+collector binary.
 
 Performance Considerations for the Collection
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-In a THOR Thunderstorm setup, the system load moves from the end systems
-to the Thunderstorm server.
+In a THOR Thunderstorm setup, the Thunderstorm server scans the
+samples. Thus, the load moves from the end systems to the Thunderstorm
+server.
 
-In cases in which you don't use the default configuration file provided
-with the collectors (``config.yml``) and collect all files from an end
-system, the Thunderstorm server requires a much higher amount of time to
-process the samples.
+If you collect all files from an end system, the Thunderstorm server
+must process many more samples. Thus, the scan time is much longer than
+with the default configuration file of the collectors (``config.yml``).
 
-E.g. A Thunderstorm server with 40 CPU Cores (40 threads) needs 1 hour
-to process all 400,000 files sent from a Windows 10 end system. Sending
-all files from 200 Windows 10 end systems to a Thunderstorm server with
-that specs would take up to 10 days to process all the samples.
+For example, a Thunderstorm server with 40 CPU cores (40 threads)
+processes the 400,000 files of a Windows 10 end system in 1 hour. With
+the same server, the scan time for the files of 200 Windows 10 end
+systems is up to 10 days.
 
-As a rule of thumb, when using the hardware recommended in
-:ref:`usage/requirements:Hardware Requirements`, calculate
-with a processing speed of ``250 samples per core per minute``.
+With the hardware from
+:ref:`usage/requirements:Hardware Requirements`, calculate with a
+processing speed of ``250 samples per core per minute``.
 
-We highly recommend using the default configuration file named
-``config.yml`` provided with the collectors. See the README on Github
-for more information.
+We recommend the default configuration file ``config.yml`` of the
+collectors. For more information, refer to the README on GitHub.
 
 Thunderstorm API Client
 -----------------------
 
-We provide a free and open source command line client written in Python
-to communicate with the Thunderstorm service.
+We supply a free open source command line client for the Thunderstorm
+service. The client is written in Python.
 
 https://github.com/NextronSystems/thunderstormAPI
 
-It can be installed with:
+To install the client, enter:
 
-.. code-block:: console 
-   
-   user@unix:~$ pip install thunderstormAPI 
+.. code-block:: console
+
+   user@unix:~$ pip install thunderstormAPI
 
 Source Identification
 ---------------------
 
-The log file generated by THOR Thunderstorm doesn't contain the current
-host as hostname in each line. By default, it contains the sending
-source's FQDN or IP address if a name cannot be resolved using the
-locally configured DNS server.
+In the log file of THOR Thunderstorm, the hostname of each scan result
+is not the hostname of the Thunderstorm server. By default, it is the
+IP address of the source that sent the sample.
 
-However, every source can set a "source" value in the request and
-overwrite the automatically evaluated hostname. This way users can use
-custom values that are evaluated or set on the sending on the end
-system.
+Each source can set a ``source`` value in the request. This value
+replaces the hostname. Thus, the end systems can set their own values.
 
 .. code-block:: console
-   
+
    user@unix:~$ curl -X POST "http://myserver:8080/api/check?source=test" -F "file=@sample.exe"
 
 Synchronous and Asynchronous Mode
 ---------------------------------
 
-It is also important to mention that THOR Thunderstorm supports two ways
-to submit samples, a synchronous and an asynchronous mode.
+THOR Thunderstorm has two submission modes: a synchronous mode and an
+asynchronous mode.
 
-The default is synchronous submission. In this mode, the sender waits
-for the scan result, which can be empty in case of no detection or
-contains match elements in cases in which a threat could be identified.
+The default is the synchronous mode. In this mode, the source waits for
+the scan result. If THOR does not find a threat, the result is empty.
+If THOR finds a threat, the result contains the data about the threat.
 
-In asynchronous mode, the submitter doesn't wait for the scan result but
-always gets a send receipt with an id, which can just be discarded or
-used to query the service at a later point in time. This mode is best
-for use cases in which the submitter doesn't need to know the scan
-results and batch submission should be as fast as possible.
+In the asynchronous mode, the source does not wait for the scan result.
+The source gets a receipt with an ID. Subsequently, the source can use
+this ID to get the result. Use this mode when the scan results are not
+necessary for the source and when the submission must be fast.
 
 .. list-table::
    :header-rows: 1
    :widths: 25, 40, 35
 
-   * - 
+   * -
      - Synchronous
      - Asynchronous
    * - Server API Endpoint
@@ -315,39 +387,35 @@ results and batch submission should be as fast as possible.
      - Faster Submission
    * - Disadvantage
      - Client waits for result of each sample
-     - No immediate scan result on the client side
+     - Client does not get the scan result immediately
 
-In asynchronous mode, the Thunderstorm service keeps the samples in a
-queue on disk and processes them one by one as soon as a thread has time
-to scan them. The number of files in this queue can be queried at the
-status endpoint ``/api/status`` and checked on the landing page of the
-web GUI.
+In the asynchronous mode, the Thunderstorm service keeps the samples
+in a queue. Thunderstorm scans the samples when a thread is available.
+To get the number of samples in the queue, use the endpoint
+``/api/status``. The landing page of the web GUI also shows this
+number.
 
-In environments in which the Thunderstorm service is used to handle
-synchronous and asynchronous requests at the same time, it is possible
-that all threads are busy processing cached asynchronous samples and not
-more synchronous requests are possible.
-
-In this case use the ``--sync-only-threads`` flag to reserve a number of
-threads for synchronous requests. (e.g. ``--threads 40 --sync-only-threads 10``)
+When the service stops, Thunderstorm writes the queue to the disk.
+When the service starts again, Thunderstorm scans the samples in the
+queue.
 
 Performance Tests
 -----------------
 
-Performance tests showed the differences between the two submission
-modes.
+The performance tests that follow show the differences between the two
+submission modes.
 
-In Synchronous mode, sample transmission and server processing take
-exactly the same time since the client always waits for the scan result.
-In asynchronous mode, the sample transmission takes much less time, but
-the processing on the server takes a bit longer, since the sever caches
-the samples on disk.
+In the synchronous mode, the transmission time and the scan time on
+the server are the same, because the client waits for each scan result.
+In the asynchronous mode, the transmission is much faster. But the scan
+time on the server is longer, because the server keeps the samples on
+the disk.
 
 .. list-table::
    :header-rows: 1
    :widths: 40, 30, 30
 
-   * - 
+   * -
      - Synchronous
      - Asynchronous
    * - Client Transmission
@@ -363,21 +431,27 @@ the samples on disk.
 SSL/TLS
 -------
 
-We do not recommend the use of SSL/TLS since it impacts the submission
-performance. In cases in which you transfer files through networks with
-IDS/IPS appliances, the submission in an SSL/TLS protected tunnel
-prevents IDS alerts and connection resets by the IPS.
+We do not recommend SSL/TLS, because it decreases the submission
+performance. But if the files go through networks with IDS/IPS
+appliances, use SSL/TLS. Then the IDS does not show alerts and the IPS
+does not stop the connections.
 
-Depending on the average size of the samples, the submission frequency
-and the number of different sources that submit samples, the
-transmission could take up to twice as much time.
+With SSL/TLS, the transmission time can be up to two times longer. This
+changes with the average size of the samples, the submission frequency,
+and the number of sources.
+
+To use SSL/TLS, add the flags ``--cert`` and ``--key`` to
+``THUNDERSTORM_ARGS``:
+
+.. code-block:: bash
+
+   THUNDERSTORM_ARGS="--cert /etc/thunderstorm/cert.pem --key /etc/thunderstorm/key.pem [...]"
+
+The user ``thunderstorm`` must have read access to the two files.
 
 .. note::
-   The thunderstormAPI client doesn't verify the server's certificate
-   by default as in this special case, secrecy isn't important. The main
-   goal of the SSL/TLS encryption is an obscured method to transport
-   potentially malicious samples over network segments that could be
-   monitored by IDS/IPS systems. You can activate certificate checks with
-   the ``--verify`` command line flag or ``verify`` parameter in API
-   library's method respectively.
-
+   By default, the thunderstormAPI client does not examine the server
+   certificate. For this use, the primary function of SSL/TLS is to
+   hide the malicious samples from IDS/IPS systems in the network. To
+   examine the certificate, use the flag ``--verify`` of the client or
+   the parameter ``verify`` of the API library.

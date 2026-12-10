@@ -13,6 +13,10 @@ Thunderstorm Helper Scripts
 
 https://github.com/NextronSystems/nextron-helper-scripts/tree/master/thunderstorm
 
+Thunderstorm Helper Scripts for THOR 10.7
+
+https://github.com/NextronSystems/nextron-helper-scripts/tree/master/thunderstorm/thor10
+
 Python based thunderstormAPI client module
 
 https://github.com/NextronSystems/thunderstormAPI

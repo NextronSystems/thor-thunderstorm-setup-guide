@@ -1,125 +1,141 @@
 Maintenance
 ===========
 
+This chapter is for THOR 11.
+
 Location of the Components
 --------------------------
 
-THOR Thunderstorm uses several components and paths for the configuration.
-Please see the table below for more information:
+The table that follows shows the paths of the THOR Thunderstorm
+components:
 
-.. list-table:: 
+.. list-table::
    :header-rows: 1
    :widths: 30, 70
 
    * - Component
      - Path
-   * - Config
-     - /etc/thunderstorm/thunderstorm.yml
-   * - Binaries & Signatures
+   * - Service
+     - thor-thunderstorm
+   * - Configuration
+     - /etc/thunderstorm/thunderstorm.conf
+   * - THOR, Signatures, and License
      - /opt/nextron/thunderstorm
-   * - Logs
-     - /var/log/thunderstorm (you can change that in the configuration)
-   * - Sample Files
-     - /tmp/thunderstorm (you can change that in the configuration)
+   * - Uploaded Samples and Queue
+     - /var/lib/thunderstorm (you can change this path in the configuration)
+   * - Scan Results
+     - /var/log/thunderstorm (you can change this path in the configuration)
+   * - Service Log
+     - ``journalctl -u thor-thunderstorm``
 
 Restart the Service
 -------------------
 
-The following command will restart the THOR Thunderstorm service:
+To restart the THOR Thunderstorm service, enter:
 
-.. code-block:: console 
+.. code-block:: console
 
    nextron@thunder:~$ sudo systemctl restart thor-thunderstorm.service
 
-.. warning:: 
-   Only restart the service if you are sure that no samples are in the queue.
-   The queue will get deleted once the service restarts, so only use this if
-   you are sure that no samples get lost.
+When the service stops, Thunderstorm writes the samples in the queue to
+``/var/lib/thunderstorm/queue``. When the service starts again,
+Thunderstorm scans these samples. Thus, the samples in the queue stay
+available.
 
-Review the Service Status
--------------------------
+While THOR loads the signatures, Thunderstorm does not accept samples.
+This procedure can continue for some minutes.
 
-To debug potential problems, you can run the following commands and
-see what might be the problem.
+Examine the Service Status
+--------------------------
 
-Check if the service is still running:
+To find a problem, use these commands.
 
-.. code-block:: console 
+To find out if the service operates, enter:
+
+.. code-block:: console
 
    nextron@thunder:~$ sudo systemctl status thor-thunderstorm.service
-   [sudo] password for nextron:
    ● thor-thunderstorm.service - THOR Thunderstorm Server
-      Loaded: loaded (/etc/systemd/system/thor-thunderstorm.service; enabled; vendor preset: enabled)
-      Active: active (running) since Wed 2023-01-18 15:28:17 CET; 17h ago
-   Main PID: 39960 (thor-linux-64)
+        Loaded: loaded (/etc/systemd/system/thor-thunderstorm.service; enabled; preset: enabled)
+        Active: active (running) since Wed 2026-12-09 11:28:39 UTC; 17h ago
+      Main PID: 714 (thunderstorm)
 
-Check the last entries in the service log for errors
+To show the last messages of the service, enter:
 
-.. code-block:: console 
+.. code-block:: console
 
-   nextron@thunder:~$ tail /var/log/thunderstorm/thunderstorm.log
+   nextron@thunder:~$ sudo journalctl -u thor-thunderstorm -n 100
 
-Check if the service is listening on a port:
+To show the last scan results, enter:
 
-.. code-block:: console 
+.. code-block:: console
 
-   nextron@thunder:~$ sudo netstat -anpt | grep thor
+   nextron@thunder:~$ sudo tail /var/log/thunderstorm/thunderstorm.log
+
+To find out if the service listens on a port, enter:
+
+.. code-block:: console
+
+   nextron@thunder:~$ sudo ss -ltnp | grep thunderstorm
 
 Update
 ------
 
-There are two methods on how to update THOR Thunderstorm.
+The installer installs the update script ``thunderstorm-update``.
+There are two update procedures.
 
-The first method will only update the signatures. This is
-the safer option, since the service will not be restarted
-automatically.
+Update the Signatures
+^^^^^^^^^^^^^^^^^^^^^
+
+Thunderstorm updates the signatures automatically at intervals of 24
+hours. To change the interval, use the Thunderstorm flag
+``--signature-update-interval``. Refer to
+:ref:`usage/next-steps:configuration`.
+
+To update the signatures immediately, enter:
 
 .. code-block:: console
-   :emphasize-lines: 9
 
    user@unix:~$ sudo thunderstorm-update
    [...]
-   Mar 21 15:54:21 unix THOR_UTIL: Info: Starting Upgrade Process
-   Mar 21 15:54:21 unix THOR_UTIL: Info: License file found OWNER: user TYPE: thunderstorm STARTS: 2023/03/21 EXPIRES: 2023/03/24
-   Mar 21 15:54:21 unix THOR_UTIL: Info: Downloading 'signatures'
-   Mar 21 15:54:21 unix THOR_UTIL: Info: Downloading from: https://update1.nextron-systems.com/[...]
-   Mar 21 15:54:21 unix THOR_UTIL: Info: already up-to-date
-   Successfully updated signatures
-   Now restart the Thunderstorm service at the next opportunity with: sudo systemctl restart thor-thunderstorm
-   Note: Use './thunderstorm-update full' to upgrade the binaries and signatures (warning: it will also restart the service automatically)
+   Updating the signatures ...
+   [...]
+   The signatures are up to date.
+   To upgrade THOR and the signatures, enter: thunderstorm-update full
 
-The second method will also update the signatures and the
-THOR Thunderstorm binary. This should only be used when you
-are sure that the sample queue is empty and no samples are
-being scanned at the moment!
+The script reloads the service. Thunderstorm then restarts THOR to
+load the new signatures. The service and the queue stay available.
+
+Upgrade THOR and the Signatures
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+To upgrade THOR, Thunderstorm, and the signatures, enter:
 
 .. code-block:: console
-   :emphasize-lines: 14
 
    user@unix:~$ sudo thunderstorm-update full
    [...]
-   Mar 21 15:58:47 unix THOR_UTIL: Info: Starting Upgrade Process
-   Mar 21 15:58:47 unix THOR_UTIL: Info: License file found OWNER: user TYPE: thunderstorm STARTS: 2023/03/21 EXPIRES: 2023/03/24
-   Mar 21 15:58:47 unix THOR_UTIL: Info: Downloading 'thor-linux'
-   Mar 21 15:58:47 unix THOR_UTIL: Info: Downloading from: https://update1.nextron-systems.com/[...]
-   Mar 21 15:58:48 unix THOR_UTIL: Info: already up-to-date
-   Mar 21 15:58:48 unix THOR_UTIL: Info: THOR 10 detected, also updating signatures ...
-   Mar 21 15:58:48 unix THOR_UTIL: Info: Starting Upgrade Process
-   Mar 21 15:58:48 unix THOR_UTIL: Info: License file found OWNER: user TYPE: thunderstorm STARTS: 2023/03/21 EXPIRES: 2023/03/24
-   Mar 21 15:58:48 unix THOR_UTIL: Info: Downloading 'signatures'
-   Mar 21 15:58:48 unix THOR_UTIL: Info: Downloading from: https://update1.nextron-systems.com/[...]
-   Mar 21 15:58:48 unix THOR_UTIL: Info: already up-to-date
-   Restarting Thunderstorm service ...
-   Successfully updated THOR and signatures
+   Stopping the Thunderstorm service ...
+   Upgrading THOR and the signatures ...
+   [...]
+   Starting the Thunderstorm service ...
+   THOR and the signatures are up to date.
+
+The script stops the service, upgrades THOR, and starts the service
+again. The script upgrades only to THOR 11 versions.
 
 Replace the License
 -------------------
 
-In order to add a new license, copy it to the ``/etc/thunderstorm/`` directory. 
+To use a new license, do these steps:
 
-The THOR Thunderstorm service will automatically pick the first valid license and use it. 
+#. Copy the new license file to ``/opt/nextron/thunderstorm``.
+#. Remove the license file that you replace from
+   ``/opt/nextron/thunderstorm``.
+#. Restart the service. Refer to
+   :ref:`usage/maintenance:restart the service`.
 
-.. note:: 
-   If you've added a license with a higher quota limit (samples per hour) and the
-   old one has not expired, you have to remove the old license, so that the
-   Thunderstorm service cannot select and use it.
+.. note::
+   THOR uses the first correct license that it finds. If there are two
+   correct license files, THOR can use the license with the lower quota
+   (samples in each hour).
