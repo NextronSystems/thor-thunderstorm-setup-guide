@@ -58,6 +58,8 @@ these commands:
 
    user@unix:~$ sudo yum install wget unzip
 
+On RHEL 8 and higher versions, the command ``yum`` starts ``dnf``.
+
 .. code-block:: console
 
    user@unix:~$ sudo zypper install wget unzip
@@ -77,9 +79,9 @@ Start Thunderstorm Installer Script
 
 The installer script does these steps:
 
-#. It downloads THOR 11 for the architecture of the system.
+#. It downloads THOR 11 for the architecture of the system. The THOR
+   package contains the signatures.
 #. It installs THOR 11 and the license in ``/opt/nextron/thunderstorm``.
-#. It downloads the signatures.
 #. It writes the configuration file ``/etc/thunderstorm/thunderstorm.conf``.
 #. It adds the user ``thunderstorm``. The service operates with this
    user.
@@ -98,10 +100,12 @@ The installer script does these steps:
 
       THOR Thunderstorm Service Installer for THOR 11
    ==============================================================
+   Started Thunderstorm Installer - version 1.0.0
+   Writing log file to ./Thunderstorm_Installer_unix_20261209.log
 
    The script makes these changes to your system:
      1. Install THOR 11 into /opt/nextron/thunderstorm
-     2. Write a configuration file to /etc/thunderstorm/thunderstorm.conf
+     2. Write a configuration file to /etc/thunderstorm/thunderstorm.conf (if it does not exist)
      3. Add the user 'thunderstorm' for the service
      4. Add the service 'thor-thunderstorm'
      5. Install the update script /usr/local/sbin/thunderstorm-update
@@ -109,12 +113,8 @@ The installer script does these steps:
    To remove THOR Thunderstorm, enter: ./thunderstorm-installer.sh uninstall
 
    Do you want to install THOR Thunderstorm? (y/N) y
-   Started Thunderstorm Installer - version 1.0.0
-   Writing log file to ./Thunderstorm_Installer_unix_20261209.log
    Adding user 'thunderstorm' ...
-   Downloading THOR 11 (thor-linux) from update1.nextron-systems.com ...
-   Downloading the signatures ...
-   [...]
+   Downloading THOR 11 for Linux on x86_64 from update1.nextron-systems.com ...
    Installing the update script /usr/local/sbin/thunderstorm-update ...
    Adding the service thor-thunderstorm ...
    ==============================================================
@@ -130,7 +130,7 @@ The installer script does these steps:
    Uninstall:        ./thunderstorm-installer.sh uninstall
 
    Thunderstorm loads the signatures before it accepts samples. This can take some minutes.
-   Then the web interface is available on http://unix:8080/
+   Then the status page is available on http://unix:8080/
 
 When you start the installer script again, it installs the last THOR
 11 version. It keeps these files:
@@ -138,21 +138,74 @@ When you start the installer script again, it installs the last THOR
 * ``/etc/thunderstorm/thunderstorm.conf``
 * The THOR configuration in ``/opt/nextron/thunderstorm/config``
 
+Before the installation, the installer script shows a warning for
+these conditions:
+
+* ``/opt/nextron/thunderstorm`` contains THOR 11. The installer
+  script replaces it with the last THOR 11 version.
+* The service file ``/etc/systemd/system/thor-thunderstorm.service``
+  contains changes. The installer script writes a new service file.
+* ``/etc/thunderstorm/thunderstorm.conf`` does not contain the
+  variable ``THUNDERSTORM_ARGS``.
+* ``/etc/thunderstorm/thunderstorm.yml`` (THOR 10.7) is on the system.
+* A different program uses the port of Thunderstorm.
+
+Then you can stop the installation. With the parameter ``auto``, the
+installer script shows the warnings and continues.
+
+The log file of the installer script also contains information about
+the system, for example the operating system and the IP addresses.
+If you send the log file to our support, this information helps us.
+
 Debugging
 ---------
 
 Most Frequent Problems
 ^^^^^^^^^^^^^^^^^^^^^^
 
-* The license is not correct or it is expired.
-* A different program uses port 8080.
+The License Is Not Correct
+""""""""""""""""""""""""""
 
-Access the Web GUI
-^^^^^^^^^^^^^^^^^^
+The service log shows a license error. Refer to
+:ref:`usage/install-thunderstorm-service:examine the service log`.
+
+Do these checks:
+
+* The license type must be ``THOR Thunderstorm``.
+* The host name in the license must be the host name of the system.
+* The license must not be expired.
+
+If a check fails, get a new license in the Customer Portal. Then
+replace the license file. Refer to
+:ref:`usage/maintenance:replace the license`.
+
+A Different Program Uses the Port
+"""""""""""""""""""""""""""""""""
+
+The installer script shows a warning, and the service does not start.
+To find the program that uses port 8080, enter:
+
+.. code-block:: console
+
+   user@unix:~$ sudo ss -ltnp 'sport = :8080'
+
+Do one of these steps:
+
+* Stop the program.
+* Change the port of Thunderstorm with the flag ``--port`` in
+  ``/etc/thunderstorm/thunderstorm.conf``. Then restart the service.
+  Refer to :ref:`usage/maintenance:restart the service`.
+
+Open the Status Page
+^^^^^^^^^^^^^^^^^^^^
 
 Thunderstorm accepts samples only after THOR loads the signatures.
-This procedure can continue for some minutes. Then the Web GUI is available on
-:samp:`http://127.0.0.1:8080/`.
+This procedure can continue for some minutes. Then Thunderstorm shows
+a status page on :samp:`http://127.0.0.1:8080/`.
+
+The status page shows the number of scanned samples and the number of
+samples in the queue. It also has a link to the API documentation.
+You cannot scan files or examine scan results on the status page.
 
 Examine the Service Log
 ^^^^^^^^^^^^^^^^^^^^^^^
@@ -216,11 +269,14 @@ THOR 10.7 has a different Thunderstorm service. The scripts for THOR
 
 https://github.com/NextronSystems/nextron-helper-scripts/tree/master/thunderstorm/thor10
 
+The THOR 10.7 installer script has the same file name as the THOR 11
+installer script. Thus, these commands give it a different name:
+
 .. code-block:: console
 
-   user@unix:~$ wget https://raw.githubusercontent.com/NextronSystems/nextron-helper-scripts/master/thunderstorm/thor10/thunderstorm-installer.sh
-   user@unix:~$ chmod +x thunderstorm-installer.sh
-   user@unix:~$ sudo ./thunderstorm-installer.sh
+   user@unix:~$ wget -O thunderstorm-installer-thor10.sh https://raw.githubusercontent.com/NextronSystems/nextron-helper-scripts/master/thunderstorm/thor10/thunderstorm-installer.sh
+   user@unix:~$ chmod +x thunderstorm-installer-thor10.sh
+   user@unix:~$ sudo ./thunderstorm-installer-thor10.sh
 
 For THOR 10.7, the service uses these paths:
 
@@ -253,11 +309,13 @@ Thunderstorm flags in THOR 11 are different. Thus, the THOR 11
 installer does not change a THOR 10.7 installation.
 
 #. Make a copy of ``/etc/thunderstorm/thunderstorm.yml``.
-#. Remove THOR 10.7 with the THOR 10.7 installer script:
+#. Remove THOR 10.7 with the THOR 10.7 installer script. To download
+   this script, refer to
+   :ref:`usage/install-thunderstorm-service:install thunderstorm for thor 10.7`.
 
    .. code-block:: console
 
-      user@unix:~$ sudo ./thunderstorm-installer.sh uninstall
+      user@unix:~$ sudo ./thunderstorm-installer-thor10.sh uninstall
 
 #. Install THOR 11 with the THOR 11 installer script. Refer to
    :ref:`usage/install-thunderstorm-service:start thunderstorm installer script`.

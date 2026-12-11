@@ -4,8 +4,13 @@ Requirements
 Supported Operating Systems
 ---------------------------
 
-THOR Thunderstorm operates on Linux systems with systemd. The
-architecture of the system must be x86_64 or aarch64 (ARM64).
+THOR Thunderstorm operates on Linux. The architecture of the system
+must be x86_64 or aarch64 (ARM64).
+
+The installer script installs THOR Thunderstorm as a systemd service.
+Thus, the service is available only on systems with systemd. Without
+systemd, you can start Thunderstorm manually. Refer to
+:ref:`usage/install-thunderstorm-service:start thunderstorm manually`.
 
 These operating system versions are the minimum versions for THOR
 Thunderstorm:
@@ -32,8 +37,8 @@ service must process in each minute.
 If the service gets only a small number of samples in each minute, a
 system with two CPU cores can be sufficient. For thousands of
 samples in each minute, use a system with many CPU cores, sufficient
-RAM, and an SSD. The SSD makes the queue for asynchronous
-samples faster.
+RAM, and sufficient disk space. The queue for asynchronous samples is
+on the disk.
 
 .. list-table::
    :header-rows: 1
@@ -48,8 +53,8 @@ samples faster.
      - 2 GB of RAM
      - 16 GB of RAM
    * - Disk Space (sample queue)
-     - 5 GB Hard Disk Drive
-     - 1 TB Solid State Drive
+     - 5 GB
+     - 1 TB
 
 Network Connections
 -------------------

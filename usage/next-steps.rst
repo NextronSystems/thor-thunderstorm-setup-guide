@@ -2,7 +2,8 @@ Next Steps
 ==========
 
 After the installation, you can do a test of the service with one of
-the Thunderstorm collectors or with the Python API client.
+the Thunderstorm collectors or with the Python API client. Refer to
+:ref:`usage/what-is-thunderstorm:components`.
 
 Configuration
 -------------
@@ -27,7 +28,7 @@ The default configuration file is:
    # To use TLS, add: --cert /path/to/cert.pem --key /path/to/key.pem
    THUNDERSTORM_ARGS="--host 0.0.0.0 --port 8080 --upload-dir /var/lib/thunderstorm/uploads --queue-storage /var/lib/thunderstorm/queue"
 
-   # THOR flags. For all flags, enter: /opt/nextron/thunderstorm/thor-linux-64 --help
+   # THOR flags. For all flags, enter: /opt/nextron/thunderstorm/thor-linux-64 --help long
    # For example, to send the scan results to a SIEM, add: --remote-log siem.local:514
    THOR_ARGS="--text /var/log/thunderstorm/thunderstorm.log --json /var/log/thunderstorm/thunderstorm.jsonl --log-append --no-html --no-csv"
 
@@ -93,7 +94,7 @@ enter:
 
 .. code-block:: console
 
-   user@unix:~$ /opt/nextron/thunderstorm/thor-linux-64 --help
+   user@unix:~$ /opt/nextron/thunderstorm/thor-linux-64 --help long
 
 The sections that follow show some useful THOR flags for THOR
 Thunderstorm.
@@ -241,7 +242,8 @@ source.
 Test Submission Using the API Documentation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The web GUI on port 8080 contains an interactive API documentation.
+The status page on port 8080 has a link to the interactive API
+documentation.
 You can use it to send a first test sample.
 
 .. figure:: ../images/thor_thunderstorm_api_documentation.png
@@ -392,8 +394,7 @@ necessary for the source and when the submission must be fast.
 In the asynchronous mode, the Thunderstorm service keeps the samples
 in a queue. Thunderstorm scans the samples when a thread is available.
 To get the number of samples in the queue, use the endpoint
-``/api/status``. The landing page of the web GUI also shows this
-number.
+``/api/status``. The status page also shows this number.
 
 When the service stops, Thunderstorm writes the queue to the disk.
 When the service starts again, Thunderstorm scans the samples in the
