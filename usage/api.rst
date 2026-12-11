@@ -1,7 +1,6 @@
 Thunderstorm API
 ================
 
-In this chapter we will describe the API endpoints
-of the THOR Thunderstorm service.
+This chapter gives the API endpoints of the THOR Thunderstorm service.
 
 .. openapi:: ../resources/thunderstorm-openapi/docs/openapi.yaml
